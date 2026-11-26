@@ -30,6 +30,7 @@
 
 <section class="卷">
   <button class="按钮" type="button" id="跑">跑互证</button>
+  <p class="说明" id="绑账"></p>
   <pre id="出" class="说明"></pre>
 </section>
 <section class="卷"><div class="表绕"><table><thead><tr><th>批次号</th><th>时刻</th><th>事件总数</th><th>已投递</th><th>死信</th><th>待投</th><th>对齐</th><th>说明</th></tr></thead><tbody id="表"></tbody></table></div></section>
@@ -45,7 +46,13 @@ async function 刷表() {
   }
 }
 document.getElementById('跑').onclick = async () => {
-  document.getElementById('出').textContent = JSON.stringify(await 投递台.postJSON('/api/互证/跑',{}), null, 2);
+  const rep = await 投递台.postJSON('/api/互证/跑',{});
+  const b = rep.绑定 || {};
+  document.getElementById('绑账').textContent =
+    '绑定对账：在途' + b.在途 + ' · 有效' + b.有效 + ' · 归档' + b.归档 +
+    ' · 缺绑定' + b.缺绑定 + ' · 影子' + b.影子 + ' · 端点不符' + b.端点不符 +
+    ' · 孤儿' + b.孤儿 + ' · ' + (b.对齐 ? '对齐' : '不齐');
+  document.getElementById('出').textContent = JSON.stringify(rep, null, 2);
   await 刷表();
 };
 刷表();

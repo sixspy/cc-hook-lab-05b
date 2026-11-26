@@ -30,14 +30,16 @@
 
 <section class="卷">
   <label>事件类型</label><input id="事件类型" placeholder="例如 invoice.paid"/>
-  <label>端点键</label><input id="端点键" placeholder="ep-billing" value="ep-billing"/>
+  <label>端点键</label><input id="端点键" placeholder="ep-billing 或 自动" value="ep-billing"/>
+  <label>通道（端点键填“自动”时按权重抽签）</label><input id="通道" placeholder="账务"/>
   <label>载荷摘要</label><input id="载荷摘要" placeholder="key=value"/>
   <label>优先级</label><select id="优先级"><option>紧急</option><option selected>普通</option><option>低</option></select>
   <p class="消息" id="消息"></p>
   <button class="按钮" type="button" id="入队钮">入队（待投）</button>
   <button class="按钮 次" type="button" id="夹具钮">灌夹具样例</button>
+  <button class="按钮 次" type="button" id="冲在途钮">灌戊号夹具（三比一冲在途）</button>
 </section>
-<section class="卷"><div class="表绕"><table><thead><tr><th>事件号</th><th>事件类型</th><th>端点键</th><th>载荷摘要</th><th>状态</th></tr></thead><tbody id="表"></tbody></table></div></section>
+<section class="卷"><div class="表绕"><table><thead><tr><th>事件号</th><th>事件类型</th><th>端点键</th><th>绑定端点</th><th>绑定状态</th><th>载荷摘要</th><th>状态</th></tr></thead><tbody id="表"></tbody></table></div></section>
 
   </main>
 
@@ -46,8 +48,9 @@ async function 刷表() {
   const rows = await 投递台.getJSON('/api/事件');
   const tb = document.getElementById('表'); tb.innerHTML='';
   for (const r of rows) {
-    const tr = 投递台.行('<td>'+投递台.安全文本(r.事件号)+'</td><td>'+投递台.安全文本(r.事件类型)+'</td><td>'+投递台.安全文本(r.端点键)+'</td><td>'+投递台.安全文本(r.载荷摘要)+'</td><td></td>');
-    tr.children[4].appendChild(投递台.徽章(r.状态)); tb.appendChild(tr);
+    const tr = 投递台.行('<td>'+投递台.安全文本(r.事件号)+'</td><td>'+投递台.安全文本(r.事件类型)+'</td><td>'+投递台.安全文本(r.端点键)+'</td><td>'+投递台.安全文本(r.绑定端点||'—')+'</td><td></td><td>'+投递台.安全文本(r.载荷摘要)+'</td><td></td>');
+    tr.children[4].appendChild(投递台.徽章(r.绑定状态 || (r.是否绑定 ? '有效' : '缺绑定')));
+    tr.children[6].appendChild(投递台.徽章(r.状态)); tb.appendChild(tr);
   }
 }
 document.getElementById('入队钮').onclick = async () => {
@@ -56,6 +59,7 @@ document.getElementById('入队钮').onclick = async () => {
     await 投递台.postJSON('/api/事件/入队', {
       事件类型: document.getElementById('事件类型').value,
       端点键: document.getElementById('端点键').value,
+      通道: document.getElementById('通道').value,
       载荷摘要: document.getElementById('载荷摘要').value,
       优先级: document.getElementById('优先级').value,
     });
@@ -65,6 +69,10 @@ document.getElementById('入队钮').onclick = async () => {
 };
 document.getElementById('夹具钮').onclick = async () => {
   await 投递台.postJSON('/api/夹具入队/批量事件样例', {});
+  await 刷表();
+};
+document.getElementById('冲在途钮').onclick = async () => {
+  await 投递台.postJSON('/api/夹具入队/权重冲在途样例', {});
   await 刷表();
 };
 刷表();

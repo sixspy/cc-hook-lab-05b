@@ -36,7 +36,12 @@
   <p class="消息" id="消息"></p>
   <button class="按钮" type="button" id="登记">登记端点</button>
 </section>
-<section class="卷"><div class="表绕"><table><thead><tr><th>端点键</th><th>名称</th><th>回调URL</th><th>密钥版本</th><th>启用</th><th>操作</th></tr></thead><tbody id="表"></tbody></table></div></section>
+<section class="卷"><div class="表绕"><table><thead><tr><th>端点键</th><th>名称</th><th>通道</th><th>权重</th><th>在途绑定</th><th>回调URL</th><th>密钥版本</th><th>启用</th><th>操作</th></tr></thead><tbody id="表"></tbody></table></div></section>
+<section class="卷">
+  <h2>在途绑定</h2>
+  <p class="说明">改权重只动权重列；在途绑定在入队那一下定死，不随权重重抽。</p>
+  <div class="表绕"><table><thead><tr><th>绑定号</th><th>事件号</th><th>绑定端点</th><th>事件端点</th><th>状态</th><th>是否有效</th><th>端点一致</th><th>抽签时</th></tr></thead><tbody id="绑表"></tbody></table></div>
+</section>
 
   </main>
 
@@ -45,12 +50,23 @@ async function 刷表() {
   const rows = await 投递台.getJSON('/api/端点');
   const tb = document.getElementById('表'); tb.innerHTML='';
   for (const r of rows) {
-    const tr = 投递台.行('<td>'+投递台.安全文本(r.端点键)+'</td><td>'+投递台.安全文本(r.名称)+'</td><td>'+投递台.安全文本(r.回调URL)+'</td><td>'+投递台.安全文本(r.密钥版本)+'</td><td></td><td></td>');
-    tr.children[4].appendChild(投递台.徽章(r.启用 ? '启用' : '停用'));
+    const tr = 投递台.行('<td>'+投递台.安全文本(r.端点键)+'</td><td>'+投递台.安全文本(r.名称)+'</td><td>'+投递台.安全文本(r.通道)+'</td><td></td><td>'+投递台.安全文本(r.在途绑定)+'</td><td>'+投递台.安全文本(r.回调URL)+'</td><td>'+投递台.安全文本(r.密钥版本)+'</td><td></td><td></td>');
+    const 权 = document.createElement('input'); 权.type='number'; 权.min='1'; 权.value=r.权重; 权.style.width='5em';
+    权.onchange = async () => { await 投递台.postJSON('/api/端点/权重', {端点键:r.端点键, 权重:权.value}); await 刷表(); await 刷绑(); };
+    tr.children[3].appendChild(权);
+    tr.children[7].appendChild(投递台.徽章(r.启用 ? '启用' : '停用'));
     const btn = document.createElement('button'); btn.className='按钮 次'; btn.type='button';
     btn.textContent = r.启用 ? '停用' : '启用';
     btn.onclick = async () => { await 投递台.postJSON('/api/端点/启用', {端点键:r.端点键, 启用: !r.启用}); await 刷表(); };
-    tr.children[5].appendChild(btn); tb.appendChild(tr);
+    tr.children[8].appendChild(btn); tb.appendChild(tr);
+  }
+}
+async function 刷绑() {
+  const rows = await 投递台.getJSON('/api/绑定');
+  const tb = document.getElementById('绑表'); tb.innerHTML='';
+  for (const r of rows) {
+    const tr = 投递台.行('<td>'+r.绑定号+'</td><td>'+投递台.安全文本(r.事件号)+'</td><td>'+投递台.安全文本(r.端点键)+'</td><td>'+投递台.安全文本(r.事件端点||'')+'</td><td></td><td>'+(r.是否有效?'是':'否')+'</td><td>'+(r.端点一致?'是':'否')+'</td><td>'+投递台.安全文本(r.抽签时)+'</td>');
+    tr.children[4].appendChild(投递台.徽章(r.状态)); tb.appendChild(tr);
   }
 }
 document.getElementById('登记').onclick = async () => {
@@ -66,6 +82,7 @@ document.getElementById('登记').onclick = async () => {
   } catch (e) { document.getElementById('消息').textContent = e.message; }
 };
 刷表();
+刷绑();
 </script>
 
 </body>

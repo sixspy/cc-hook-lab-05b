@@ -145,6 +145,21 @@ def create_app() -> Flask:
         except (KeyError, ValueError) as e:
             return jsonify({"错误": str(e)}), 400
 
+    @app.post("/api/端点/权重")
+    def api_端点权重():
+        """只改权重表；在途绑定在绑权凭证表，不动。"""
+        body = request.get_json(force=True, silent=True) or {}
+        try:
+            if "权重" in body and isinstance(body["权重"], dict):
+                return jsonify({"改权": 端点.改权重一批(body.get("通道", ""), body["权重"])})
+            return jsonify(端点.改权重(body["端点键"], body["权重"]))
+        except (KeyError, ValueError) as e:
+            return jsonify({"错误": str(e)}), 400
+
+    @app.get("/api/绑定")
+    def api_绑定():
+        return jsonify(签名目录.绑定列表())
+
     @app.get("/api/互证")
     def api_互证列表():
         return jsonify(签名目录.互证列表())
@@ -161,6 +176,8 @@ def create_app() -> Flask:
     def api_夹具入队(name):
         try:
             体 = 夹具.读取(name)
+            if "在途事件" in 体 or "端点" in 体:
+                return jsonify({"应用": 夹具.应用(体)})
             out = [入队.建事件(item) for item in 体.get("事件", [])]
             return jsonify({"入队": out})
         except FileNotFoundError:

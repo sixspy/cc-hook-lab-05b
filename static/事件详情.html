@@ -31,6 +31,7 @@
 <section class="卷">
   <label>事件号</label><input id="事件号"/>
   <button class="按钮" type="button" id="查">查询</button>
+  <p class="说明" id="绑提示"></p>
   <pre id="出" class="说明"></pre>
 </section>
 
@@ -40,7 +41,12 @@
 document.getElementById('查').onclick = async () => {
   try {
     const id = document.getElementById('事件号').value;
-    document.getElementById('出').textContent = JSON.stringify(await 投递台.getJSON('/api/事件/'+encodeURIComponent(id)), null, 2);
+    const d = await 投递台.getJSON('/api/事件/'+encodeURIComponent(id));
+    document.getElementById('绑提示').textContent =
+      '绑定端点：' + (d.绑定端点 || '—') +
+      ' · 绑定状态：' + (d.绑定状态 || '—') +
+      ' · 与事件端点' + (d.绑定一致 ? '一致' : '不一致/已收口');
+    document.getElementById('出').textContent = JSON.stringify(d, null, 2);
   } catch (e) { document.getElementById('出').textContent = e.message; }
 };
 </script>
